@@ -23,7 +23,7 @@ Wed 16/12/2026 14:00 - 14:30
 Laura wants a call to go over the Q1 rollout timeline and who owns the training sessions.
 ```
 
-> People and data in this demo are fictional.
+> People and data in this demo are fictional. Any resemblance to real people is purely coincidental.
 
 ---
 
@@ -134,7 +134,7 @@ The demo run (clear request, free slot) used 6 operations and 6.22 Make credits.
 - **AI can make mistakes.** It can misread a date, a time or a name. Clear requests are booked and confirmed without asking you first, so check the first meetings closely. This project is provided as is, with no guarantee of accuracy.
 - Keep the sender filter while you test. Without it, any unread email in the inbox is read by the AI step, and anyone who writes a clear request can book a free slot.
 - The free/busy check covers the calendar you select, not the other ones you may have.
-- People and data in this demo are fictional.
+- People and data in this demo are fictional. Any resemblance to real people is purely coincidental.
 
 ---
 
