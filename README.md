@@ -2,11 +2,9 @@
 
 Turns an email like "Can we have a call tomorrow at 2pm?" into a calendar event with a video link, an invitation and a reply. If the request is vague or the slot is taken, it prepares a draft for you to review instead.
 
-<!-- Once the video is published, add the badge and thumbnail (and whitelist thumbnail.jpg):
-[![Watch the video](https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-red?logo=youtube)](<VIDEO_URL>)
+[![Watch the video](https://img.shields.io/badge/YouTube-Watch%20the%20walkthrough-red?logo=youtube)](https://www.youtube.com/watch?v=jWseHUqqezI)
 
-[![Watch the video on YouTube](thumbnail.jpg)](<VIDEO_URL>)
--->
+[![Watch the video on YouTube](thumbnail.jpg)](https://www.youtube.com/watch?v=jWseHUqqezI)
 
 Example (fictional demo data). The email, received on Tuesday, December 15, 2026:
 
