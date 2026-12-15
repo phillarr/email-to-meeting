@@ -1,0 +1,287 @@
+{
+    "name": "Email to Meeting",
+    "flow": [
+        {
+            "id": 1,
+            "module": "google-email:triggerWatchNewEmails",
+            "version": 4,
+            "parameters": {
+                "from": "sender@example.com",
+                "limit": 5,
+                "folder": "INBOX",
+                "format": "full",
+                "criteria": "is:unread",
+                "labelIds": "",
+                "markSeen": true,
+                "filterType": "simpleSearch",
+                "hasAttachment": false
+            },
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 300,
+                    "name": "New email"
+                }
+            }
+        },
+        {
+            "id": 11,
+            "module": "anthropic-claude:simpleTextPrompt",
+            "version": 1,
+            "mapper": {
+                "model": "claude-haiku-5-5",
+                "max_tokens": 1000,
+                "textPrompt": "[Write your own instructions here. The rules and the JSON fields are described in the README.]\n\n--- EMAIL ---\nRECEIVED DATE: {{formatDate(1.internalDate; \"dddd YYYY-MM-DD HH:mm\"; \"Europe/Paris\")}}\nFROM NAME: {{1.fromName}}\nFROM EMAIL: {{1.fromEmail}}\nSUBJECT: {{1.subject}}\nBODY:\n{{1.fullTextBody}}"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 300,
+                    "y": 300,
+                    "name": "AI reads the meeting request"
+                }
+            }
+        },
+        {
+            "id": 3,
+            "module": "json:ParseJSON",
+            "version": 1,
+            "mapper": {
+                "json": "{{11.result}}"
+            },
+            "metadata": {
+                "designer": {
+                    "x": 600,
+                    "y": 300,
+                    "name": "Meeting details"
+                }
+            }
+        },
+        {
+            "id": 4,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 900,
+                    "y": 300
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 5,
+                            "module": "google-email:createADraft",
+                            "version": 4,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Vague request",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{3.status}}",
+                                            "b": "ambiguous",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "to": [
+                                    "{{1.fromEmail}}"
+                                ],
+                                "content": "Hi {{first(split(3.attendee_name; \" \"))}},<br><br>Happy to meet! What day and time work best for you?<br><br>Best,",
+                                "subject": "Re: {{1.subject}}",
+                                "bodyType": "rawHtml",
+                                "threadId": "{{1.threadId}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 0,
+                                    "name": "Ask for a precise time"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 6,
+                            "module": "google-calendar:getFreeBusyInformation",
+                            "version": 5,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Clear request",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{3.status}}",
+                                            "b": "clear",
+                                            "o": "text:equal"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "item": [
+                                    {
+                                        "id": "your-calendar@example.com"
+                                    }
+                                ],
+                                "timeMax": "{{addMinutes(parseDate(3.start; \"YYYY-MM-DDTHH:mm:ssZ\"); ifempty(3.duration_minutes; 30))}}",
+                                "timeMin": "{{parseDate(3.start; \"YYYY-MM-DDTHH:mm:ssZ\")}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1200,
+                                    "y": 450,
+                                    "name": "Am I free?"
+                                }
+                            }
+                        },
+                        {
+                            "id": 7,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 1500,
+                                    "y": 450
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 8,
+                                            "module": "google-calendar:createAnEvent",
+                                            "version": 5,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Slot free",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(6.result)}}",
+                                                            "b": "0",
+                                                            "o": "number:equal"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "end": "{{addMinutes(parseDate(3.start; \"YYYY-MM-DDTHH:mm:ssZ\"); ifempty(3.duration_minutes; 30))}}",
+                                                "start": "{{parseDate(3.start; \"YYYY-MM-DDTHH:mm:ssZ\")}}",
+                                                "select": "detail",
+                                                "summary": "{{3.title}}",
+                                                "calendar": "your-calendar@example.com",
+                                                "attendees": [
+                                                    {
+                                                        "email": "{{1.fromEmail}}",
+                                                        "displayName": "{{3.attendee_name}}"
+                                                    }
+                                                ],
+                                                "eventType": "",
+                                                "allDayEvent": false,
+                                                "description": "{{3.description}}",
+                                                "sendUpdates": "all",
+                                                "transparency": "opaque",
+                                                "conferenceDate": true
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1800,
+                                                    "y": 300,
+                                                    "name": "Create the meeting"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 9,
+                                            "module": "google-email:replyToAnEmail",
+                                            "version": 4,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "content": "Hi {{first(split(3.attendee_name; \" \"))}},<br><br>That works for me. I just sent you an invite for {{formatDate(parseDate(3.start; \"YYYY-MM-DDTHH:mm:ssZ\"); \"dddd, MMMM D [at] h:mm A\"; \"Europe/Paris\")}}.<br>Join here: {{8.hangoutLink}}<br><br>See you then!",
+                                                "bodyType": "rawHtml",
+                                                "threadId": "{{1.threadId}}",
+                                                "replyMode": "sender"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 2100,
+                                                    "y": 300,
+                                                    "name": "Confirm by email"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 10,
+                                            "module": "google-email:createADraft",
+                                            "version": 4,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Slot busy",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(6.result)}}",
+                                                            "b": "0",
+                                                            "o": "number:greater"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "to": [
+                                                    "{{1.fromEmail}}"
+                                                ],
+                                                "content": "Hi {{first(split(3.attendee_name; \" \"))}},<br><br>I'm not available at that time. Could another time work for you?<br><br>Best,",
+                                                "subject": "Re: {{1.subject}}",
+                                                "bodyType": "rawHtml",
+                                                "threadId": "{{1.threadId}}"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1800,
+                                                    "y": 600,
+                                                    "name": "Suggest another time"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "notes": []
+    }
+}
